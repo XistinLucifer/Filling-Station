@@ -49,7 +49,7 @@
             </p>
             <div class="hero-actions">
               <a href="#prices" class="button button-primary">View today’s prices</a>
-              <a href="#contact" class="button button-secondary">Contact us</a>
+              <a href="#prices" class="button button-secondary">Explore fuel prices</a>
             </div>
           </div>
 
@@ -99,61 +99,6 @@
         </div>
       </section>
 
-      <section class="contact-section container" id="contact">
-        <div class="contact-copy">
-          <h3>Reach us anytime</h3>
-          <p>We help drivers refuel quickly, safely, and with confidence.</p>
-          <div class="contact-list">
-            <p><strong>Phone:</strong> {{ settings.get('phone', '01711363692, 01927969636') }}</p>
-            <p><strong>Email:</strong> {{ settings.get('email', 'info@milonbrothersfuel.com') }}</p>
-            <p><strong>Address:</strong> {{ settings.get('address', 'Main Road, Bangladesh') }}</p>
-          </div>
-        </div>
-
-        <form id="contact-form" class="contact-form" novalidate>
-          <input type="text" name="name" placeholder="Your name" required />
-          <input type="email" name="email" placeholder="Email address" required />
-          <input type="tel" name="phone" placeholder="Phone number" />
-          <input type="text" name="subject" placeholder="Subject" />
-          <textarea name="message" placeholder="Your message" rows="5" required></textarea>
-          <button type="submit" class="button button-primary">Send message</button>
-          <p id="form-status" class="form-status" aria-live="polite"></p>
-        </form>
-      </section>
-
-      <section class="feedback-section container" id="feedback">
-        <div>
-          <p class="tagline">Customer feedback</p>
-          <h3>Share your experience</h3>
-          <p>Visitors can submit feedback. Customers can log in to attach their account details.</p>
-        </div>
-        <form id="feedback-form" class="feedback-form">
-          <label for="feedback-rating">Rating</label>
-          <select id="feedback-rating" name="rating">
-            <option value="5">5 - Excellent</option>
-            <option value="4">4 - Good</option>
-            <option value="3">3 - Average</option>
-            <option value="2">2 - Poor</option>
-            <option value="1">1 - Very poor</option>
-          </select>
-          <textarea name="comment" rows="4" placeholder="Write your feedback" required></textarea>
-          <button type="submit" class="button button-primary">Submit feedback</button>
-          <p id="feedback-status" aria-live="polite"></p>
-        </form>
-      </section>
-
-      <section class="live-stock-section container">
-        <div class="section-heading">
-          <div>
-            <p class="tagline">Real-time availability</p>
-            <h3>Fuel stock status</h3>
-          </div>
-          <span class="badge">Auto refreshes every 30 seconds</span>
-        </div>
-        <div id="live-stock" class="live-stock-grid">
-          <p>Loading live stock…</p>
-        </div>
-      </section>
 
       <dialog id="customer-dialog" class="customer-dialog">
         <div class="dialog-heading">
