@@ -18,8 +18,8 @@ This faculty-demo branch runs on PHP + MySQL under XAMPP. Flask/Python is not re
 Requires PHP 8.1+ with PDO and PDO MySQL enabled. Enable Apache mod_rewrite and AllowOverride All for clean URLs.
 
 ## Create an admin account
-Run from C:/xampp/htdocs, replacing the sample password:
-php -r "require 'config.php'; execq('INSERT INTO admins (username,password_hash,name) VALUES (?,?,?)', ['admin', password_hash('ChangeMe123!', PASSWORD_DEFAULT), 'Station Manager']);"
+Run from C:/xampp/htdocs, replacing the sample password. This creates the admin if missing or resets its password if it already exists:
+php -r "require 'config.php'; execq('INSERT INTO admins (username,password_hash,name) VALUES (?,?,?) ON DUPLICATE KEY UPDATE password_hash=VALUES(password_hash), name=VALUES(name)', ['admin', password_hash('ChangeMe123!', PASSWORD_DEFAULT), 'Station Manager']);"
 
-URLs: /, /admin/login, /admin, /admin/logout.
+Existing admin passwords created by the old Flask/Werkzeug version must be reset once with the PHP command above because Werkzeug hashes are not PHP password_hash hashes. New customer accounts created through this PHP version use PHP password hashes. For a clean faculty demo, use a fresh import of schema.sql and seed.sql.\n\nURLs: /, /admin/login, /admin, /admin/logout.
 The main branch is unchanged. This branch contains no Flask app, Python dependencies, Python launcher, or SQLite runtime database.
