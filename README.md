@@ -103,22 +103,20 @@ No code changes needed for day-to-day updates:
 
 ```
 fuelstation/
-├── app.py                  # Flask app: routes, public API, admin API
+├── app.py                   # Flask app: routes, public API, admin API
 ├── config.py                # DB / secret-key configuration (env vars)
 ├── create_admin.py          # CLI tool to create/reset the admin login
-├── schema.sql                # Database schema
-├── seed.sql                  # Sample starter content
+├── schema.sql               # Database schema
+├── seed.sql                 # Sample starter content
 ├── requirements.txt
 ├── templates/
-│   ├── index.html             # Public homepage
-│   ├── _icons.html            # Shared inline-SVG service icons
+│   ├── index.html            # Public homepage
 │   └── admin/
 │       ├── login.html
 │       └── dashboard.html
 └── static/
-    ├── css/style.css          # Public site styles
-    ├── css/admin.css          # Admin dashboard styles
-    └── js/main.js, admin.js
+    ├── css/                  # Public and admin stylesheets
+    └── js/                   # Public and admin scripts
 ```
 
 ## Notes on going to production
