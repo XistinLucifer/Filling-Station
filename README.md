@@ -1,4 +1,4 @@
-# FuelStation — Filling Station Website
+# FuelStation — Authentication & Admin Demo\n\n> Faculty demonstration branch: `test-auth-admin`. This branch keeps the existing visual styling and focuses the public account login/signup/logout flow plus the protected admin dashboard. The main branch remains the complete project.\n\n## Demo scope\n\n- Customer login, signup, and logout from the existing customer portal.\n- Admin login, protected dashboard, and admin logout.\n- Existing admin dashboard layout and management panels are retained.\n\n---\n\n# FuelStation — Filling Station Website
 
 A full-stack website for a filling / petrol station: a modern public site (live fuel
 prices, services, gallery, testimonials, contact form) plus a password-protected
