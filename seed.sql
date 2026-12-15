@@ -7,10 +7,9 @@
 
 USE fuelstation;
 
--- NOTE: the admin login is NOT created here, because passwords must be
--- hashed by Werkzeug at creation time, not hand-written into SQL.
--- After running this file, create your admin account with:
---     python create_admin.py admin YourStrongPassword "Station Manager"
+-- NOTE: the admin login is NOT created here. Passwords must be hashed by PHP.
+-- After importing this file, create an admin account using the PHP CLI command
+-- documented in README.md.
 
 INSERT INTO site_settings (setting_key, setting_value) VALUES
 ('station_name', 'M/S Milon & Brothers'),
