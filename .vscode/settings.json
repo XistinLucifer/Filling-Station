@@ -1,8 +1,0 @@
-{
-  "chat.tools.terminal.autoApprove": {
-    "/^cd \"c:/Users/bmnaf/Downloads/fuelstation-website/fuelstation/Filling-Station\"; python create_admin\\.py admin admin123 \"Station Manager\"$/": {
-      "approve": true,
-      "matchCommandLine": true
-    }
-  }
-}
