@@ -1,27 +1,79 @@
 <?php
-declare(strict_types=1); session_start(); require __DIR__.'/config.php';
-$path=rtrim(parse_url($_SERVER['REQUEST_URI']??'/',PHP_URL_PATH)?:'/','/')?:'/';$method=$_SERVER['REQUEST_METHOD']??'GET';
+declare(strict_types=1);
+session_start();
+require_once __DIR__ . '/includes/app.php';
+
+$path = rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/') ?: '/';
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
 try {
- if($path==='/api/customer/me')out(empty($_SESSION['customer_id'])?['logged_in'=>false]:['logged_in'=>true,'name'=>$_SESSION['customer_name']??'','username'=>$_SESSION['customer_username']??'']);
- if($path==='/api/customer/register'&&$method==='POST'){$d=input();$n=trim($d['name']??'');$u=strtolower(trim($d['username']??''));$p=$d['password']??'';$phone=trim($d['phone']??'');if(!$n||!$u||strlen($p)<6)out(['error'=>'Name, username and a 6-character password are required.'],400);if(oneq('SELECT acct_id FROM user_account WHERE username=?',[$u]))out(['error'=>'This username is already registered.'],409);db()->beginTransaction();try{execq('INSERT INTO customer(name,phone) VALUES(?,?)',[$n,$phone]);$cid=(int)db()->lastInsertId();execq("INSERT INTO user_account(username,password,role,cust_id) VALUES(?,?,'customer',?)",[$u,password_hash($p,PASSWORD_DEFAULT),$cid]);$aid=(int)db()->lastInsertId();execq('INSERT INTO login_session(acct_id) VALUES(?)',[$aid]);db()->commit();}catch(Throwable $e){db()->rollBack();throw $e;}session_regenerate_id(true);$_SESSION['customer_id']=$cid;$_SESSION['customer_name']=$n;$_SESSION['customer_username']=$u;out(['ok'=>true,'name'=>$n,'username'=>$u]);}
- if($path==='/api/customer/login'&&$method==='POST'){$d=input();$u=strtolower(trim($d['username']??''));$p=$d['password']??'';$a=oneq("SELECT * FROM user_account WHERE username=? AND role='customer'",[$u]);if(!$a||!password_verify($p,$a['password']))out(['error'=>'Invalid customer username or password.'],401);$c=oneq('SELECT * FROM customer WHERE cust_id=?',[$a['cust_id']]);execq('INSERT INTO login_session(acct_id) VALUES(?)',[$a['acct_id']]);session_regenerate_id(true);$_SESSION['customer_id']=$a['cust_id'];$_SESSION['customer_name']=$c['name']??$u;$_SESSION['customer_username']=$u;out(['ok'=>true,'name'=>$_SESSION['customer_name'],'username'=>$u]);}
- if($path==='/api/customer/logout'&&$method==='POST'){unset($_SESSION['customer_id'],$_SESSION['customer_name'],$_SESSION['customer_username']);out(['ok'=>true]);}
- if($path==='/admin/login'&&$method==='POST'){$u=trim($_POST['username']??'');$a=oneq('SELECT * FROM admins WHERE username=?',[$u]);if($a&&password_verify($_POST['password']??'',$a['password_hash'])){session_regenerate_id(true);$_SESSION['admin_id']=$a['admin_id'];$_SESSION['admin_name']=$a['name']?:$a['username'];header('Location: /admin');exit;}$_SESSION['admin_error']='Invalid username or password.';header('Location: /admin/login');exit;}
- if($path==='/admin/logout'){unset($_SESSION['admin_id'],$_SESSION['admin_name']);session_regenerate_id(true);header('Location: /admin/login');exit;}
- if($path==='/admin/login'){if(!empty($_SESSION['admin_id'])){header('Location: /admin');exit;}require __DIR__.'/pages/admin-login.php';exit;}
- if($path==='/admin'){if(empty($_SESSION['admin_id'])){header('Location: /admin/login');exit;}require __DIR__.'/pages/admin-dashboard.php';exit;}
- if(str_starts_with($path,'/admin/api/')){admin_only();$d=input();
-  if($path==='/admin/api/customers'){if($method==='GET')out(allq('SELECT c.cust_id,c.name,c.phone,COUNT(v.veh_id) vehicle_count FROM customer c LEFT JOIN vehicle v ON v.cust_id=c.cust_id GROUP BY c.cust_id,c.name,c.phone ORDER BY c.name'));if($method==='POST'){$n=trim($d['name']??'');if(!$n)out(['error'=>'Customer name is required.'],400);execq('INSERT INTO customer(name,phone) VALUES(?,?)',[$n,$d['phone']??'']);out(['ok'=>true,'id'=>(int)db()->lastInsertId()]);}}
-  if(preg_match('#^/admin/api/customers/(\d+)$#',$path,$m)){if($method==='DELETE'){execq('DELETE FROM customer WHERE cust_id=?',[(int)$m[1]]);out(['ok'=>true]);}if($method==='PUT'){execq('UPDATE customer SET name=?,phone=? WHERE cust_id=?',[trim($d['name']??''),$d['phone']??'',(int)$m[1]]);out(['ok'=>true]);}}
-  if($path==='/admin/api/fuel-prices'){if($method==='GET')out(allq('SELECT type_id id,name fuel_name,price,unit,display_order,is_active,updated_at FROM fuel_type ORDER BY display_order'));if($method==='POST'){execq('INSERT INTO fuel_type(name,price,unit,display_order,is_active) VALUES(?,?,?,?,1)',[$d['fuel_name']??'',(float)($d['price']??0),$d['unit']??'Litre',(int)($d['display_order']??0)]);out(['ok'=>true,'id'=>(int)db()->lastInsertId()]);}}
-  if(preg_match('#^/admin/api/fuel-prices/(\d+)$#',$path,$m)){if($method==='DELETE'){execq('DELETE FROM fuel_type WHERE type_id=?',[(int)$m[1]]);out(['ok'=>true]);}if($method==='PUT'){execq('UPDATE fuel_type SET name=?,price=?,unit=?,display_order=?,is_active=? WHERE type_id=?',[$d['fuel_name']??'',(float)($d['price']??0),$d['unit']??'Litre',(int)($d['display_order']??0),(int)($d['is_active']??1),(int)$m[1]]);out(['ok'=>true]);}}
-  if($path==='/admin/api/fuel-stock'&&$method==='GET')out(allq('SELECT t.tank_id,t.capacity,t.level,ft.type_id,ft.name fuel_name,ft.price,ft.unit,fs.name station_name,ROUND(t.level*100.0/NULLIF(t.capacity,0),1) percentage FROM fuel_tank t LEFT JOIN fuel_type ft ON ft.type_id=t.type_id LEFT JOIN fuel_station fs ON fs.station_id=t.station_id ORDER BY t.tank_id'));
-  if($path==='/admin/api/fuel-stock'&&$method==='POST'){$tid=$d['tank_id']??null;$type=($d['type_id']??'')?:null;if($tid){execq('UPDATE fuel_tank SET capacity=?,level=?,type_id=? WHERE tank_id=?',[(float)$d['capacity'],(float)$d['level'],$type,(int)$tid]);out(['ok'=>true]);}execq('INSERT INTO fuel_tank(capacity,level,station_id,type_id) VALUES(?,?,?,?)',[(float)$d['capacity'],(float)$d['level'],($d['station_id']??'')?:null,$type]);out(['ok'=>true,'id'=>(int)db()->lastInsertId()]);}
-  if($path==='/admin/api/staff'&&$method==='GET')out(['employees'=>allq('SELECT e.emp_id,e.name,e.job_role,e.admin_id,e.station_id,fs.name station_name FROM employee e LEFT JOIN fuel_station fs ON fs.station_id=e.station_id ORDER BY e.name'),'admins'=>allq('SELECT admin_id,username,name,phone,created_at FROM admins ORDER BY name')]);
-  if($path==='/admin/api/staff'&&$method==='POST'){execq('INSERT INTO employee(name,job_role,admin_id,station_id) VALUES(?,?,?,?)',[trim($d['name']??''),$d['job_role']??'',($d['admin_id']??'')?:null,($d['station_id']??'')?:null]);out(['ok'=>true,'id'=>(int)db()->lastInsertId()]);}
-  if(preg_match('#^/admin/api/staff/(\d+)$#',$path,$m)){if($method==='DELETE'){execq('DELETE FROM employee WHERE emp_id=?',[(int)$m[1]]);out(['ok'=>true]);}if($method==='PUT'){execq('UPDATE employee SET name=?,job_role=?,admin_id=?,station_id=? WHERE emp_id=?',[$d['name']??'',$d['job_role']??'',($d['admin_id']??'')?:null,($d['station_id']??'')?:null,(int)$m[1]]);out(['ok'=>true]);}}
-  out(['error'=>'Endpoint not found.'],404);
- }
- if($path==='/'){$settings=[];foreach(allq('SELECT setting_key,setting_value FROM site_settings') as $r)$settings[$r['setting_key']]=$r['setting_value'];$fuel_prices=allq('SELECT name fuel_name,price,unit FROM fuel_type WHERE is_active=1 ORDER BY display_order');$services=allq('SELECT * FROM services WHERE is_active=1 ORDER BY display_order');$testimonials=allq('SELECT * FROM testimonials WHERE is_active=1 ORDER BY created_at DESC');$year=date('Y');require __DIR__.'/pages/home.php';exit;}
- http_response_code(404);echo 'Page not found.';
-}catch(Throwable $e){error_log((string)$e);if(str_starts_with($path,'/api/')||str_starts_with($path,'/admin/api/'))out(['error'=>'Server error. Check PHP error log and database settings.'],500);http_response_code(500);echo 'Application error. Check PHP error log and database settings.';}
+    if (str_starts_with($path, '/api/') || str_starts_with($path, '/admin/api/')) {
+        api_route($path, $method);
+        exit;
+    }
+
+    if ($path === '/admin/login' && $method === 'POST') {
+        $username = trim((string) ($_POST['username'] ?? ''));
+        $password = (string) ($_POST['password'] ?? '');
+        $admin = fetch_one('SELECT * FROM admins WHERE username = ?', [$username]);
+
+        if ($admin && password_verify($password, $admin['password_hash'])) {
+            session_regenerate_id(true);
+            $_SESSION['admin_id'] = (int) $admin['admin_id'];
+            $_SESSION['admin_name'] = $admin['name'] ?: $admin['username'];
+            header('Location: /admin');
+            exit;
+        }
+
+        $_SESSION['admin_error'] = 'Invalid username or password.';
+        header('Location: /admin/login');
+        exit;
+    }
+
+    if ($path === '/admin/logout') {
+        unset($_SESSION['admin_id'], $_SESSION['admin_name']);
+        session_regenerate_id(true);
+        header('Location: /admin/login');
+        exit;
+    }
+
+    if ($path === '/admin/login') {
+        if (!empty($_SESSION['admin_id'])) {
+            header('Location: /admin');
+            exit;
+        }
+        require __DIR__ . '/pages/admin-login.php';
+        exit;
+    }
+
+    if ($path === '/admin') {
+        if (empty($_SESSION['admin_id'])) {
+            header('Location: /admin/login');
+            exit;
+        }
+        require __DIR__ . '/pages/admin-dashboard.php';
+        exit;
+    }
+
+    if ($path === '/') {
+        $settings = [];
+        foreach (fetch_all('SELECT setting_key, setting_value FROM site_settings') as $row) {
+            $settings[$row['setting_key']] = $row['setting_value'];
+        }
+        $fuel_prices = fetch_all(
+            'SELECT name AS fuel_name, price, unit FROM fuel_type WHERE is_active = 1 ORDER BY display_order'
+        );
+        $services = fetch_all('SELECT * FROM services WHERE is_active = 1 ORDER BY display_order');
+        $testimonials = fetch_all('SELECT * FROM testimonials WHERE is_active = 1 ORDER BY created_at DESC');
+        $year = date('Y');
+        require __DIR__ . '/pages/home.php';
+        exit;
+    }
+
+    http_response_code(404);
+    echo 'Page not found.';
+} catch (Throwable $error) {
+    error_log((string) $error);
+    http_response_code(500);
+    echo 'Application error. Check the PHP error log and database connection.';
+}
